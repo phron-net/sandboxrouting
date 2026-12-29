@@ -1,7 +1,7 @@
 // Phron Sandboxes: they speak E2B's API, so this adapter is the e2b one (`e2bCompatible`) pointed
-// at phronsandbox.com. Two sandbox classes: gVisor sandboxes (the default template, `base`) and VM
+// at phronsandbox.com. Two sandbox classes: standard sandboxes (the default template, `base`) and VM
 // sandboxes, virtual machines with their own Linux kernel, Docker, systemd and a desktop
-// (`template: { phron: "computer" }`). The adapter declares gVisor, the weaker of the two.
+// (`template: { phron: "computer" }`). The adapter declares its isolation as `gvisor`, the weaker of the two.
 // Metadata (up to 16 KiB) and variables (up to 64 KiB) go in the create, as with E2B. The
 // variables are kept only in the sandbox's memory: a restart from disk loses them, and templates
 // saved from the sandbox don't carry them.
