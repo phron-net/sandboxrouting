@@ -15680,6 +15680,7 @@ function e2bCompatible(o) {
           templateID: spec2.prepared?.ref ?? spec2.nativeTemplate ?? o.template?.(ctx) ?? DEFAULT_TEMPLATE,
           metadata: spec2.metadata,
           envVars: spec2.env,
+          ...o.createFields?.(spec2),
           timeout: Math.ceil(spec2.timeoutSec),
           ...net2
         }
@@ -20847,6 +20848,50 @@ var init_prized = __esm({
         const r = await callJson(`${base33(ctx)}/sandboxes`, { headers: auth32(ctx) });
         return r.sandboxes.filter((s2) => s2.state !== "deleting" && s2.state !== "deleted" && s2.state !== "error").map((s2) => s2.id);
       }
+    });
+  }
+});
+
+// ../src/providers/phron.ts
+function phronSize(cpu, memoryMiB) {
+  const gib = Math.ceil(memoryMiB / 1024);
+  const vcpus = VCPUS.find((v) => v >= cpu && v * 4 >= gib);
+  if (vcpus === void 0) return { cpuCount: cpu, memoryMB: gib * 1024 };
+  return { cpuCount: vcpus, memoryMB: Math.max(gib, vcpus * 2) * 1024 };
+}
+var PHRON_DEFAULT_DOMAIN, VCPUS, phronProvider;
+var init_phron = __esm({
+  "../src/providers/phron.ts"() {
+    "use strict";
+    init_e2b_compatible();
+    PHRON_DEFAULT_DOMAIN = "phronsandbox.com";
+    VCPUS = [1, 2, 4, 8, 16];
+    phronProvider = e2bCompatible({
+      info: {
+        id: "phron",
+        name: "Phron Sandboxes",
+        homepage: "https://phron.net/products/sandboxes/",
+        env: ["PHRON_API_KEY"],
+        capabilities: ["pause", "fileList", "extendTimeout"],
+        isolation: "gvisor",
+        maxTimeoutSec: 365 * 24 * 3600,
+        freeTier: {
+          tier: { kind: "none" },
+          notes: "Pay as you go, no free tier. Billed per second; the disk is billed apart from vCPU and memory.",
+          source: "https://phron.net/pricing/sandboxes/",
+          checked: "2026-12-28"
+        },
+        pricing: { vcpuSecondUsd: 1e-3 / 3600, gibSecondUsd: 95e-5 / 3600, defaultCpu: 2, defaultMemoryMiB: 4096, source: "https://phron.net/pricing/sandboxes/" },
+        surfaces: { rest: `https://api.${PHRON_DEFAULT_DOMAIN}`, sdk: [`e2b (npm), with E2B_DOMAIN=${PHRON_DEFAULT_DOMAIN}`, `e2b (PyPI), with E2B_DOMAIN=${PHRON_DEFAULT_DOMAIN}`] }
+      },
+      connection: (ctx) => {
+        const domain = ctx.env["PHRON_DOMAIN"] || PHRON_DEFAULT_DOMAIN;
+        return { apiKey: ctx.env["PHRON_API_KEY"], domain, apiUrl: ctx.env["PHRON_API_URL"] || `https://api.${domain}` };
+      },
+      createFields: (spec2) => phronSize(spec2.cpu || 2, spec2.memoryMiB || 4096),
+      setTimeout: true,
+      pause: true,
+      listAlive: true
     });
   }
 });
@@ -29232,6 +29277,7 @@ __export(providers_exports, {
   openrewardProvider: () => openrewardProvider,
   opensandboxProvider: () => opensandboxProvider,
   orbleProvider: () => orbleProvider,
+  phronProvider: () => phronProvider,
   pilldropsProvider: () => pilldropsProvider,
   platinumProvider: () => platinumProvider,
   primeintellectProvider: () => primeintellectProvider,
@@ -29380,6 +29426,7 @@ function builtinProviders() {
     nirvanaProvider,
     machine0Provider,
     lightconeProvider,
+    phronProvider,
     // Your own hardware.
     openciProvider,
     opensandboxProvider,
@@ -29442,6 +29489,7 @@ var init_providers = __esm({
     init_opensandbox();
     init_orble();
     init_prized();
+    init_phron();
     init_pilldrops();
     init_promigence();
     init_quave();
