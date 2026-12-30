@@ -20853,19 +20853,26 @@ var init_prized = __esm({
 });
 
 // ../src/providers/phron.ts
-function phronSize(cpu, memoryMiB) {
-  const gib = Math.ceil(memoryMiB / 1024);
-  const vcpus = VCPUS.find((v) => v >= cpu && v * 4 >= gib);
-  if (vcpus === void 0) return { cpuCount: cpu, memoryMB: gib * 1024 };
-  return { cpuCount: vcpus, memoryMB: Math.max(gib, vcpus * 2) * 1024 };
+function phronType(template = "base") {
+  const [name2, ...options] = template.split("@");
+  if (options.includes("cpu=performance")) return "performance-devbox";
+  return name2 === "computer" ? "standard-devbox" : "standard-sandbox";
 }
-var PHRON_DEFAULT_DOMAIN, VCPUS, phronProvider;
+function phronSize(cpu, memoryMiB, type = "standard-sandbox") {
+  const gib = Math.ceil(memoryMiB / 1024);
+  for (const v of type === "standard-devbox" ? [1, 2, 4, 8] : [1, 2, 4, 8, 16, 24]) {
+    const perVcpu = type === "performance-devbox" && v < 24 ? [2, 3, 4, 6] : [2, 3, 4];
+    const memory = v >= cpu ? perVcpu.map((n) => n * v).find((m4) => m4 >= gib) : void 0;
+    if (memory !== void 0) return { cpuCount: v, memoryMB: memory * 1024 };
+  }
+  return { cpuCount: cpu, memoryMB: gib * 1024 };
+}
+var PHRON_DEFAULT_DOMAIN, phronProvider;
 var init_phron = __esm({
   "../src/providers/phron.ts"() {
     "use strict";
     init_e2b_compatible();
     PHRON_DEFAULT_DOMAIN = "phronsandbox.com";
-    VCPUS = [1, 2, 4, 8, 16];
     phronProvider = e2bCompatible({
       info: {
         id: "phron",
@@ -20877,9 +20884,9 @@ var init_phron = __esm({
         maxTimeoutSec: 365 * 24 * 3600,
         freeTier: {
           tier: { kind: "none" },
-          notes: "Pay as you go, no free tier. Billed per second; the disk is billed apart from vCPU and memory.",
+          notes: "Pay as you go, no free tier. Billed per second. The rate here is the Standard Sandbox's, disk apart; a Standard Devbox or Performance Devbox costs more (https://phron.net/pricing/devbox/).",
           source: "https://phron.net/pricing/sandboxes/",
-          checked: "2026-12-28"
+          checked: "2026-12-30"
         },
         pricing: { vcpuSecondUsd: 1e-3 / 3600, gibSecondUsd: 95e-5 / 3600, defaultCpu: 2, defaultMemoryMiB: 4096, source: "https://phron.net/pricing/sandboxes/" },
         surfaces: { rest: `https://api.${PHRON_DEFAULT_DOMAIN}`, sdk: [`e2b (npm), with E2B_DOMAIN=${PHRON_DEFAULT_DOMAIN}`, `e2b (PyPI), with E2B_DOMAIN=${PHRON_DEFAULT_DOMAIN}`] }
@@ -20888,7 +20895,7 @@ var init_phron = __esm({
         const domain = ctx.env["PHRON_DOMAIN"] || PHRON_DEFAULT_DOMAIN;
         return { apiKey: ctx.env["PHRON_API_KEY"], domain, apiUrl: ctx.env["PHRON_API_URL"] || `https://api.${domain}` };
       },
-      createFields: (spec2) => phronSize(spec2.cpu || 2, spec2.memoryMiB || 4096),
+      createFields: (spec2) => phronSize(spec2.cpu || 2, spec2.memoryMiB || 4096, phronType(spec2.nativeTemplate)),
       setTimeout: true,
       pause: true,
       listAlive: true

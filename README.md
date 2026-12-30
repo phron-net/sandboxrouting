@@ -170,7 +170,7 @@ over HTTP. The big clouds (`cloudrun`, `gke-agent-sandbox`, `azure-sandboxes`, `
 | `nirvana` | $0.048/h (2 vCPU / 4 GB) | you pay for the sandbox cluster's nodes, idle or not; needs a cluster made first | container (on per-customer VM nodes) |
 | `machine0` | $0.052/h (2 vCPU / 4 GB) | prepaid; bills while stopped too, so pause suspends (image storage only); 5 min per command; MCP API only | VM |
 | `lightcone` | $0.38/vCPU-h (active CPU only, 6.25% minimum) + $0.095/GiB-h | computer-use desktops; screenshots and clicks aren't exposed through the router | VM |
-| `phron` | $0.001/vCPU-h + $0.00095/GiB-h ($0.0058/h for 2 vCPU / 4 GiB), disk billed apart | standard sandboxes, or VM sandboxes (own kernel, Docker, systemd, desktop) from the `computer` template at their own price | standard |
+| `phron` | $0.001/vCPU-h + $0.00095/GiB-h ($0.0058/h for 2 vCPU / 4 GiB), disk billed apart | Standard Sandbox rate. `template.phron` `computer` starts a Standard Devbox, a full Linux machine ($0.011/h for 2 vCPU / 4 GiB), and `computer@cpu=performance` a Performance Devbox on faster processors, Germany only ($0.0152/h); [Devbox prices](https://phron.net/pricing/devbox/). Estimates and recorded costs use the lower rate | standard |
 
 ### Your own hardware
 
